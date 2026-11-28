@@ -35,6 +35,8 @@ METRIC_GRID_CONVENTION = (
     "predicted survival S(t) and censoring-KM G(t) at the same integration "
     "points; G(u_i) is evaluated at observed durations."
 )
+METRIC_CUTOFFS = (1e-8, 0.2, 0.4)
+INTEGRATION_STEPS = 1000
 MODEL_CONFIG = {
     "feature_key": "features",
     "duration_key": "duration",
@@ -259,8 +261,8 @@ def _evaluate_metrics(model, dataset):
         [dataset[i]["event"].item() for i in range(len(dataset))],
         dtype=np.float32,
     )
-    cutoffs = (1e-8, 0.2, 0.4)
-    integration_steps = 1000
+    cutoffs = METRIC_CUTOFFS
+    integration_steps = INTEGRATION_STEPS
     grids = []
     for cutoff in cutoffs:
         try:

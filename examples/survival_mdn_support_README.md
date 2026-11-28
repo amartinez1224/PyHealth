@@ -146,7 +146,12 @@ against prediction-only replay. Individual-row plots are disabled by default.
 Its last section shows how to select the `uniform`, `shared` and `patient`
 mixture-weight modes and how to read the matched differences saved by
 [survival_mdn_support_ablation.py](survival_mdn_support_ablation.py). The script
-runs the full experiment; the notebook only displays its saved results.
+runs the full experiment, and the notebook displays its saved results.
+Each new ablation run records its effective model, training, scoring and data
+settings in the `configuration` field of `run_complete.json`, alongside the
+CLI arguments and result-table hashes. Released-data runs include input archive
+hashes. Synthetic runs include the generator seed and partition sizes. The
+environment records the Git revision when available.
 
 The notebook defaults to the existing `output/support-baseline` run. Set its
 local data/run paths in setup, or explicitly enable `RUN_TRAINING` to train into

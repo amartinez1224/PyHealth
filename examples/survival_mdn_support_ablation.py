@@ -142,8 +142,11 @@ from filelock import FileLock, Timeout
 
 # Reuse the SUPPORT loader and metrics from the baseline script.
 from survival_mdn_support import (
+    INTEGRATION_STEPS,
+    METRIC_CUTOFFS,
     MODEL_CONFIG,
     OFFSET,
+    _environment,
     _evaluate_metrics,
     load_support_split,
 )
@@ -162,7 +165,9 @@ LEARNING_RATE = 0.001
 BATCH_SIZE = 256
 MAX_GRAD_NORM = 100
 # Censoring cutoffs for the metrics. The first one is the main result.
-CUTOFFS = (1e-8, 0.2, 0.4)
+CUTOFFS = METRIC_CUTOFFS
+SYNTHETIC_SEED = 0
+SYNTHETIC_SIZES = (400, 150, 250)
 METRICS = ("ibs", "c_index", "ibll")
 # Pairs of modes to compare (patient minus the other mode).
 DIFFERENCES = (("patient", "shared"), ("patient", "uniform"))
@@ -186,7 +191,7 @@ def set_seed(seed: int) -> None:
 
 
 def make_synthetic_datasets(
-    sizes: Sequence[int] = (400, 150, 250), seed: int = 0
+    sizes: Sequence[int] = SYNTHETIC_SIZES, seed: int = SYNTHETIC_SEED
 ) -> dict[str, SampleDataset]:
     """Create fake SUPPORT-shaped train/valid/test datasets.
 
@@ -239,6 +244,30 @@ def make_synthetic_datasets(
     return datasets
 
 
+def model_config(weight_mode: str, hidden_size: int) -> dict:
+    """Build the constructor settings for one ablation model."""
+    return {
+        **MODEL_CONFIG,
+        "hidden_dims": [hidden_size] * N_LAYERS,
+        "weight_mode": weight_mode,
+    }
+
+
+def training_config(epochs: int, patience: int) -> dict:
+    """Build the Trainer settings shared by every configuration in the sweep."""
+    return {
+        "epochs": epochs,
+        "optimizer_class": torch.optim.Adam,
+        "optimizer_params": {"lr": LEARNING_RATE},
+        "weight_decay": 0,
+        "max_grad_norm": MAX_GRAD_NORM,
+        "monitor": "loss",
+        "monitor_criterion": "min",
+        "patience": patience,
+        "load_best_model_at_last": True,
+    }
+
+
 def run_once(
     datasets: dict[str, SampleDataset],
     weight_mode: str,
@@ -265,11 +294,7 @@ def run_once(
     """
     train, valid, test = (datasets[phase] for phase in ("train", "valid", "test"))
     set_seed(seed)
-    config = {
-        **MODEL_CONFIG,
-        "hidden_dims": [hidden_size] * N_LAYERS,
-        "weight_mode": weight_mode,
-    }
+    config = model_config(weight_mode, hidden_size)
     model = SurvivalMDN(train, **config).cpu().float()
     n_params = sum(p.numel() for p in model.parameters())
     trainer = Trainer(model, device="cpu", enable_logging=False)
@@ -297,15 +322,7 @@ def run_once(
     trainer.train(
         get_dataloader(train, batch_size=BATCH_SIZE, shuffle=True, seed=seed),
         val_dataloader=valid_loader,
-        epochs=epochs,
-        optimizer_class=torch.optim.Adam,
-        optimizer_params={"lr": LEARNING_RATE},
-        weight_decay=0,
-        max_grad_norm=MAX_GRAD_NORM,
-        monitor="loss",
-        monitor_criterion="min",
-        patience=patience,
-        load_best_model_at_last=True,
+        **training_config(epochs, patience),
     )
     train_seconds = time.perf_counter() - started
     trainer.evaluate = evaluate
@@ -429,7 +446,9 @@ def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def write_marker(output_dir: Path, arguments: dict) -> None:
+def write_marker(
+    output_dir: Path, arguments: dict, configuration: dict | None = None
+) -> None:
     """Write ``run_complete.json`` with the hash of each result table.
 
     Call it only after all three tables are written.
@@ -437,11 +456,14 @@ def write_marker(output_dir: Path, arguments: dict) -> None:
     Args:
         output_dir: Directory that holds the tables.
         arguments: Command line arguments of the run.
+        configuration: Effective settings and input provenance for this sweep.
     """
     hashes = {}
     for name in CSV_FILES:
         hashes[name] = file_sha256(output_dir / name)
     marker = {"arguments": arguments, "sha256": hashes}
+    if configuration is not None:
+        marker["configuration"] = configuration
     text = json.dumps(marker, indent=2, default=str)
     # Write a temp file and swap it in, so a stopped run never leaves half a marker.
     temporary = output_dir / f"{MARKER_FILE}.tmp"
@@ -503,8 +525,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         the caller releases it when the run ends.
     """
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--data-dir", type=Path, help="Released SUPPORT files")
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--data-dir", type=Path, help="Released SUPPORT files")
+    source.add_argument(
         "--synthetic",
         action="store_true",
         help="Use small fake data of the same shape instead of --data-dir",
@@ -532,12 +555,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         ),
     )
     args = parser.parse_args(argv)
-    if not args.synthetic and args.data_dir is None:
-        parser.error("provide --data-dir or --synthetic")
     if args.epochs < 1 or args.patience < 1:
         parser.error("epochs and patience must be positive")
-    if any(seed < 0 for seed in args.seeds) or any(h < 1 for h in args.hidden_sizes):
-        parser.error("seeds must be non-negative and hidden sizes positive")
+    if any(not 0 <= seed < 2**32 for seed in args.seeds):
+        parser.error("seeds must be in [0, 2**32)")
+    if any(h < 1 for h in args.hidden_sizes):
+        parser.error("hidden sizes must be positive")
     # Each configuration must run only once.
     for option, values in (
         ("--seeds", args.seeds),
@@ -610,9 +633,39 @@ def _run(args: argparse.Namespace) -> pd.DataFrame:
     torch.use_deterministic_algorithms(True)
     logging.getLogger("pyhealth.trainer").setLevel(logging.WARNING)
     if args.synthetic:
-        datasets = make_synthetic_datasets()
+        datasets = make_synthetic_datasets(seed=SYNTHETIC_SEED)
+        data = {
+            "source": "synthetic",
+            "generator_seed": SYNTHETIC_SEED,
+            "partition_sizes": {name: len(part) for name, part in datasets.items()},
+            "duration_offset": OFFSET,
+        }
     else:
-        datasets = load_support_split(args.data_dir, split=1)["datasets"]
+        loaded = load_support_split(args.data_dir, split=1)
+        datasets = loaded["datasets"]
+        data = {"source": "released SUPPORT", **loaded["metadata"]}
+    training = training_config(args.epochs, args.patience)
+    training["optimizer_class"] = training["optimizer_class"].__name__
+    configuration = {
+        "data": data,
+        "models": [
+            model_config(mode, width)
+            for mode in args.weight_modes
+            for width in args.hidden_sizes
+        ],
+        "training": {
+            **training,
+            "batch_size": BATCH_SIZE,
+            "device": "cpu",
+            "dtype": "float32",
+        },
+        "evaluation": {
+            "metrics": METRICS,
+            "censoring_cutoffs": CUTOFFS,
+            "integration_steps": INTEGRATION_STEPS,
+        },
+        "environment": _environment(),
+    }
     if args.overwrite:
         # Only now that the data loaded. Marker first, so a stopped rerun
         # never looks complete.
@@ -643,7 +696,7 @@ def _run(args: argparse.Namespace) -> pd.DataFrame:
     differences = matched_differences(results)
     # Always write it, so a rerun never leaves an older file behind.
     differences.to_csv(args.output_dir / "matched_differences.csv")
-    write_marker(args.output_dir, vars(args))
+    write_marker(args.output_dir, vars(args), configuration)
     if len(differences):
         print("\nMatched differences (same seed and hidden size):")
         print("IBS < 0 favors the first mode; C-index and IBLL > 0 do.")

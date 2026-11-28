@@ -937,10 +937,43 @@ class TestAblationHelpers(unittest.TestCase):
         with patch.object(ablation, "make_synthetic_datasets", return_value=small):
             ablation.main(argv)
         self.assertTrue(ablation.is_complete_run(self.output))
+        marker = json.loads((self.output / ablation.MARKER_FILE).read_text())
+        config = marker["configuration"]
+        self.assertEqual(config["data"]["generator_seed"], 0)
+        self.assertEqual(
+            config["data"]["partition_sizes"], {"train": 60, "valid": 30, "test": 40}
+        )
+        self.assertEqual(config["training"]["epochs"], 1)
+        self.assertEqual(config["training"]["optimizer_class"], "Adam")
+        self.assertEqual(config["evaluation"]["integration_steps"], 1000)
+        self.assertEqual(
+            config["models"],
+            [ablation.model_config(mode, 8) for mode in ablation.WEIGHT_MODES],
+        )
+        self.assertIn("pyhealth_git_sha", config["environment"])
         # Acquiring with no wait raises Timeout if the lock is still held.
         lock = FileLock(self.output / ablation.LOCK_FILE)
         lock.acquire(timeout=0)
         lock.release()
+
+    def test_invalid_seed_preserves_completed_run(self) -> None:
+        for name in ablation.CSV_FILES:
+            (self.output / name).write_text("weight_mode\npatient\n")
+        ablation.write_marker(self.output, {"synthetic": True})
+        self.assertTrue(ablation.is_complete_run(self.output))
+        before = {p.name: p.read_bytes() for p in self.output.iterdir()}
+        for seed in ("-1", str(2**32)):
+            with self.subTest(seed=seed), self.assertRaises(SystemExit):
+                ablation.main(self.argv + ["--overwrite", "--seeds", "0", seed])
+        self.assertEqual(before, {p.name: p.read_bytes() for p in self.output.iterdir()})
+        self.reserve(self.argv + ["--overwrite", "--seeds", str(2**32 - 1)])
+
+    def test_requires_exactly_one_source_before_creating_output(self) -> None:
+        output = self.output / "new"
+        for sources in ([], ["--synthetic", "--data-dir", str(self.output)]):
+            with self.subTest(sources=sources), self.assertRaises(SystemExit):
+                ablation.main(["--output-dir", str(output), *sources])
+            self.assertFalse(output.exists())
 
     def test_duplicate_experiment_arguments_are_rejected(self) -> None:
         """Duplicate seeds, sizes or modes are refused."""
