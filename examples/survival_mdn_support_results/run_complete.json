@@ -1,0 +1,440 @@
+{
+  "arguments": {
+    "data_dir": "../Survival-MDN/data/support",
+    "synthetic": false,
+    "epochs": 100,
+    "patience": 10,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "output_dir": "/private/tmp/cs598-ablation-first.sl8gwd/results",
+    "weight_modes": [
+      "uniform",
+      "shared",
+      "patient"
+    ],
+    "hidden_sizes": [
+      32,
+      64
+    ],
+    "overwrite": false
+  },
+  "sha256": {
+    "runs.csv": "55a2bf4002e7bf6048fb0e0e46d98f4924fe69bd4c6110fe6c5c981f14586442",
+    "summary.csv": "e56bc1e1747458d3efa1affd26e6624e3fc9833f4a1e5983ff3e8110ace89cfd",
+    "matched_differences.csv": "29833a7625d46f5bd4413bb6929061289e4921969c7b62c5efed9bd4f5b2ce59"
+  },
+  "configuration": {
+    "data": {
+      "source": "released SUPPORT",
+      "split": 1,
+      "feature_width": 27,
+      "duration_offset": 0.001,
+      "time_units": "released SUPPORT time units + 0.001",
+      "original_calendar_unit_mapping": "unknown",
+      "identity": "archive rows; original patient IDs unavailable",
+      "input_schema": {
+        "features": "tensor"
+      },
+      "output_schema": {
+        "duration": "tensor",
+        "event": "tensor"
+      },
+      "partitions": {
+        "train": {
+          "filename": "train_1.npz",
+          "sha256": "98ec7c2960e6536ca76ca6957bff19a24285440d4f9749c985e0ec7e5f9b0b54",
+          "count": 5370,
+          "events": 3609,
+          "censored": 1761,
+          "archive_keys": [
+            "arr_0",
+            "arr_1",
+            "arr_2"
+          ],
+          "feature_shape": [
+            5370,
+            27
+          ],
+          "label_shape": [
+            5370,
+            2
+          ],
+          "feature_dtype": "float32",
+          "label_dtype": "float64",
+          "all_selected_values_finite": true,
+          "released_duration_range": [
+            0.00821355264633894,
+            5.555099010467529
+          ],
+          "feature_mean": [
+            -9.2590899116514e-08,
+            -1.5724263044708934e-08,
+            -6.099382425819695e-09,
+            -2.393342929179442e-09,
+            5.382352492995769e-07,
+            6.9802366821459555e-09,
+            7.836973239117939e-08,
+            2.3603217339826475e-08,
+            -2.8237284228788408e-08,
+            3.6373262742822174e-08,
+            -1.1121760533508642e-08,
+            9.967406146797165e-09,
+            -2.5307000016366967e-09,
+            1.2653500008183484e-09,
+            5.843919082726846e-09,
+            1.182103290238194e-09,
+            9.434627199084178e-10,
+            -3.7755851861040906e-10,
+            -7.658697373374215e-09,
+            -1.5006607027249186e-08,
+            -8.482839808117745e-09,
+            6.085334543409294e-09,
+            4.445374344980251e-09,
+            -4.589668643319185e-09,
+            9.601120620244486e-09,
+            1.855846667866911e-08,
+            2.1843936856232542e-08
+          ],
+          "feature_std": [
+            1.0000000311692256,
+            0.9999999760327524,
+            1.0000000158784907,
+            0.9999999942364758,
+            1.0000000070961264,
+            1.0000000355622418,
+            0.999999972330966,
+            0.9999999985784931,
+            0.9999999254012598,
+            0.9999999418882242,
+            1.0000001076176432,
+            0.9999999828584253,
+            1.0000000040435693,
+            1.0000000169173087,
+            1.0000000421842092,
+            0.999999998084606,
+            1.0000000641936446,
+            0.9999998956276555,
+            0.9999999642046395,
+            0.9999999198106894,
+            0.9999999796530834,
+            1.0000001338743238,
+            1.000000050643846,
+            1.000000071082126,
+            1.000000087518499,
+            1.0000000202477612,
+            1.0000000060922276
+          ]
+        },
+        "valid": {
+          "filename": "valid_1.npz",
+          "sha256": "01622f42124fc1115d366b058d4acd30e319256061e47426629317900734abab",
+          "count": 1776,
+          "events": 1195,
+          "censored": 581,
+          "archive_keys": [
+            "arr_0",
+            "arr_1",
+            "arr_2"
+          ],
+          "feature_shape": [
+            1776,
+            27
+          ],
+          "label_shape": [
+            1776,
+            2
+          ],
+          "feature_dtype": "float32",
+          "label_dtype": "float64",
+          "all_selected_values_finite": true,
+          "released_duration_range": [
+            0.00821355264633894,
+            5.555099010467529
+          ],
+          "feature_mean": [
+            0.035033858428800455,
+            0.009121423880863297,
+            -0.01912559422838443,
+            -0.00887275942987217,
+            0.021999145111778064,
+            -0.034825940878625526,
+            0.0028611973524806803,
+            0.022496979473880283,
+            0.026613408246555843,
+            0.03633508146614642,
+            -0.02358059091745196,
+            0.010630259709852236,
+            -0.004054325557238347,
+            -0.0019015403934292965,
+            -0.016865845215884415,
+            -0.04732485115528107,
+            -0.019302286207675934,
+            -0.013647505082190037,
+            0.007010838805555223,
+            -0.015923768550426036,
+            0.002493504132773425,
+            -0.01719847446106173,
+            0.00896951468107668,
+            0.011946269990624609,
+            0.009792179574032087,
+            0.011341448671914436,
+            -0.00768702376533199
+          ],
+          "feature_std": [
+            1.012360288807476,
+            1.007863411187187,
+            0.9953427936646768,
+            1.0053516775064606,
+            1.0008433244444352,
+            0.9839851558014062,
+            0.929791853267088,
+            0.9952251647826056,
+            1.0030689433307114,
+            1.012902568280419,
+            0.9873516516449785,
+            1.0099687552278482,
+            0.9935430308690736,
+            0.994761366101148,
+            0.9187925029171478,
+            0.0,
+            0.0,
+            0.0,
+            0.9949579554356405,
+            0.9844246456040963,
+            1.0067100491997876,
+            0.9056724582024892,
+            1.0645125298218696,
+            1.0092643762502902,
+            1.0249417774716154,
+            0.9961382287680892,
+            0.9919125000394303
+          ]
+        },
+        "test": {
+          "filename": "test_1.npz",
+          "sha256": "94cb108095991302113c439c7e92f40584dc8670570624f96357a256be328409",
+          "count": 1727,
+          "events": 1232,
+          "censored": 495,
+          "archive_keys": [
+            "arr_0",
+            "arr_1",
+            "arr_2"
+          ],
+          "feature_shape": [
+            1727,
+            27
+          ],
+          "label_shape": [
+            1727,
+            2
+          ],
+          "feature_dtype": "float32",
+          "label_dtype": "float64",
+          "all_selected_values_finite": true,
+          "released_duration_range": [
+            0.00821355264633894,
+            5.5359344482421875
+          ],
+          "feature_mean": [
+            0.020414835226822636,
+            -0.016366183294008147,
+            -0.020449066762211147,
+            -0.042744902838895135,
+            0.017717913407390182,
+            -0.04124480496917284,
+            -0.026139572308130226,
+            -0.010204838840134515,
+            -0.017737348506267042,
+            0.02238059813533136,
+            -0.03969086186348805,
+            -0.0023966085620884545,
+            0.03442204481753298,
+            -0.030803755831704638,
+            -0.014303056953542828,
+            0.038514812971445336,
+            -0.019302286207675934,
+            -0.013647505082190037,
+            -0.030162578175781638,
+            0.024628273793293964,
+            0.020990528524370642,
+            -0.002687674626216215,
+            0.0024442192906924736,
+            0.02608251959931043,
+            -0.048800724534265004,
+            0.0058818791874861815,
+            0.0034911822361551274
+          ],
+          "feature_std": [
+            0.9995239010788799,
+            0.9912026399061368,
+            0.9861368332477882,
+            0.9949801084837046,
+            0.9793814814047342,
+            1.0239265451967234,
+            0.9389841545724908,
+            0.9877398625557484,
+            0.9975550273381169,
+            1.0081217549688537,
+            0.9782894674677467,
+            0.9977230915140811,
+            1.0525985419928832,
+            0.9109493531633344,
+            0.93160798469431,
+            1.3455604489425543,
+            0.0,
+            0.0,
+            1.0208591962672615,
+            1.0231346661960812,
+            1.0549702575577398,
+            0.9858741109124116,
+            1.0179930286373877,
+            1.019937588817729,
+            0.863388251508294,
+            0.998015182401659,
+            1.0036320789378435
+          ]
+        }
+      }
+    },
+    "models": [
+      {
+        "feature_key": "features",
+        "duration_key": "duration",
+        "event_key": "event",
+        "hidden_dims": [
+          32,
+          32,
+          32
+        ],
+        "n_components": 5,
+        "activation": "prelu",
+        "batch_norm": false,
+        "min_scale": 0.0001,
+        "weight_mode": "uniform"
+      },
+      {
+        "feature_key": "features",
+        "duration_key": "duration",
+        "event_key": "event",
+        "hidden_dims": [
+          64,
+          64,
+          64
+        ],
+        "n_components": 5,
+        "activation": "prelu",
+        "batch_norm": false,
+        "min_scale": 0.0001,
+        "weight_mode": "uniform"
+      },
+      {
+        "feature_key": "features",
+        "duration_key": "duration",
+        "event_key": "event",
+        "hidden_dims": [
+          32,
+          32,
+          32
+        ],
+        "n_components": 5,
+        "activation": "prelu",
+        "batch_norm": false,
+        "min_scale": 0.0001,
+        "weight_mode": "shared"
+      },
+      {
+        "feature_key": "features",
+        "duration_key": "duration",
+        "event_key": "event",
+        "hidden_dims": [
+          64,
+          64,
+          64
+        ],
+        "n_components": 5,
+        "activation": "prelu",
+        "batch_norm": false,
+        "min_scale": 0.0001,
+        "weight_mode": "shared"
+      },
+      {
+        "feature_key": "features",
+        "duration_key": "duration",
+        "event_key": "event",
+        "hidden_dims": [
+          32,
+          32,
+          32
+        ],
+        "n_components": 5,
+        "activation": "prelu",
+        "batch_norm": false,
+        "min_scale": 0.0001,
+        "weight_mode": "patient"
+      },
+      {
+        "feature_key": "features",
+        "duration_key": "duration",
+        "event_key": "event",
+        "hidden_dims": [
+          64,
+          64,
+          64
+        ],
+        "n_components": 5,
+        "activation": "prelu",
+        "batch_norm": false,
+        "min_scale": 0.0001,
+        "weight_mode": "patient"
+      }
+    ],
+    "training": {
+      "epochs": 100,
+      "optimizer_class": "Adam",
+      "optimizer_params": {
+        "lr": 0.001
+      },
+      "weight_decay": 0,
+      "max_grad_norm": 100,
+      "monitor": "loss",
+      "monitor_criterion": "min",
+      "patience": 10,
+      "load_best_model_at_last": true,
+      "batch_size": 256,
+      "device": "cpu",
+      "dtype": "float32"
+    },
+    "evaluation": {
+      "metrics": [
+        "ibs",
+        "c_index",
+        "ibll"
+      ],
+      "censoring_cutoffs": [
+        1e-08,
+        0.2,
+        0.4
+      ],
+      "integration_steps": 1000
+    },
+    "environment": {
+      "python": "3.12.14",
+      "platform": "macOS-27.0.1-arm64-arm-64bit",
+      "packages": {
+        "torch": "2.15.0",
+        "numpy": "2.5.5",
+        "pyhealth": "2.0.2",
+        "litdata": "0.2.67"
+      },
+      "pyhealth_git_sha": "a5eb5ba2172a875d5b050db19b6fa9baceb6ab6e",
+      "pyhealth_git_dirty": false,
+      "thread_count": 1,
+      "interop_thread_count": 12,
+      "deterministic_algorithms": true
+    }
+  }
+}
