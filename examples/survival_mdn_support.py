@@ -7,6 +7,7 @@ No archive downloads or reference-code imports are performed.
 import argparse
 import hashlib
 import importlib.metadata
+import io
 import json
 import platform
 import random
@@ -77,7 +78,8 @@ def load_support_split(data_dir, split=1):
         path = Path(data_dir) / f"{phase}_{split}.npz"
         if not path.is_file():
             raise FileNotFoundError(f"{path}: required partition missing")
-        with np.load(path, allow_pickle=False) as archive:
+        archive_bytes = path.read_bytes()
+        with np.load(io.BytesIO(archive_bytes), allow_pickle=False) as archive:
             for field in ("arr_0", "arr_1"):
                 if field not in archive.files:
                     raise ValueError(f"{path}: missing {field}")
@@ -133,7 +135,7 @@ def load_support_split(data_dir, split=1):
         )
         partitions[phase] = {
             "filename": path.name,
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "sha256": hashlib.sha256(archive_bytes).hexdigest(),
             "count": len(x),
             "events": int(labels[:, 1].sum()),
             "censored": int(len(x) - labels[:, 1].sum()),

@@ -12,8 +12,8 @@ Obtain the released `data/support` archives from the
 [Survival-MDN repository](https://github.com/XintianHan/Survival-MDN/tree/71c61f649f3c8784fe13b092b38e0cbb3a184dbd/data/support),
 at revision `71c61f649f3c8784fe13b092b38e0cbb3a184dbd`.
 Supply a local directory explicitly; the example never downloads data or imports
-the reference Python code. Keep benchmark records and generated artifacts out of
-Git and public documentation.
+the reference Python code. Keep benchmark records, per-patient exports, and
+checkpoints local.
 
 The adapter retains the released train/valid/test partitions, feature columns,
 and archive row order. Only training batches shuffle. Record IDs such as
@@ -145,8 +145,10 @@ aggregate survival curves, and verify every prediction array/checkpoint tensor
 against prediction-only replay. Individual-row plots are disabled by default.
 Its last section shows how to select the `uniform`, `shared` and `patient`
 mixture-weight modes and how to read the matched differences saved by
-[survival_mdn_support_ablation.py](survival_mdn_support_ablation.py). The script
+[support_time_to_event_survival_mdn.py](support_time_to_event_survival_mdn.py). The script
 runs the full experiment, and the notebook displays its saved results.
+Choose a new `--output-dir` for each ablation sweep. Set `ABLATION_DIR` in the
+notebook setup to the completed sweep you want to display.
 Each new ablation run records its effective model, training, scoring and data
 settings in the `configuration` field of `run_complete.json`, alongside the
 CLI arguments and result-table hashes. Released-data runs include input archive
@@ -165,10 +167,34 @@ fresh-training modes, including optional individual-row plotting in the local
 verification copy. The validation-history and aggregate-curve plots were
 visually inspected. Each replay matched all eight export arrays and 16
 checkpoint tensors for all 1727 rows; fresh notebook training also matched the
-recorded frozen baseline exactly. The section 7 cells were run against
-the released split-1 data and the full 18-run ablation output; their tables
-match the results recorded in the ablation script. The committed notebook has
-no outputs.
+recorded frozen baseline exactly. The committed notebook has no outputs.
+
+## Recorded SUPPORT ablation
+
+The reported sweep used released SUPPORT split 1 and all 18 configurations
+from a clean checkout of `a5eb5ba2172a875d5b050db19b6fa9baceb6ab6e` with
+Python 3.12.14 and PyTorch 2.15.0. The archived completion manifest records the
+effective settings and SHA-256 fingerprints of the three input archives and the
+three result tables.
+
+- [Per-seed results and training times](survival_mdn_support_results/runs.csv)
+- [Means and standard deviations](survival_mdn_support_results/summary.csv)
+- [Matched differences](survival_mdn_support_results/matched_differences.csv)
+- [Completion manifest](survival_mdn_support_results/run_complete.json)
+
+At the primary cutoff of `1e-8`, patient-specific weights reduced mean IBS
+relative to shared weights by **0.0032** at width 32 and **0.0022** at width 64.
+Patient-specific weights had lower IBS in all six matched pairs against each
+baseline at all three censoring cutoffs. They added 160 parameters at width 32
+and 320 at width 64 relative to shared weights. These results cover one data
+split and three seeds per width. Training times describe this recorded run.
+
+Set `ABLATION_DIR = repo / "examples" / "survival_mdn_support_results"` in the
+notebook setup to display the archived sweep. To repeat the experiment, run:
+
+```bash
+python examples/support_time_to_event_survival_mdn.py --data-dir ../Survival-MDN/data/support --output-dir output/weight-ablation-repeat
+```
 
 ## Commands and artifacts
 

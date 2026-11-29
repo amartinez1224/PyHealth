@@ -39,88 +39,11 @@ Experimental setup:
       seed-to-seed variation shared by the compared runs.
 
 Results:
-    SUPPORT split 1 (test: 1727 rows, 1232 events, 495 censored). IBS is
-    lower-is-better. C-index and IBLL are higher-is-better. All numbers come
-    from ``runs.csv``, ``summary.csv`` and ``matched_differences.csv``.
-
-    Mean ± std over 3 seeds, test set, censoring cutoff 1e-8. Time is the
-    training time in seconds and depends on how many epochs early stopping ran.
-
-    weight_mode  hidden  IBS              C-index        IBLL
-    uniform      32      0.1915 ± 0.0002  0.603 ± 0.001  -0.5642 ± 0.0004
-    shared       32      0.1918 ± 0.0002  0.604 ± 0.002  -0.5649 ± 0.0008
-    patient      32      0.1885 ± 0.0005  0.616 ± 0.002  -0.5561 ± 0.0016
-    uniform      64      0.1910 ± 0.0008  0.608 ± 0.005  -0.5632 ± 0.0024
-    shared       64      0.1911 ± 0.0008  0.608 ± 0.004  -0.5632 ± 0.0022
-    patient      64      0.1889 ± 0.0010  0.621 ± 0.003  -0.5571 ± 0.0022
-
-    weight_mode  hidden  parameters  time (s)
-    uniform      32       3341       2.14 ± 0.29
-    shared       32       3346       2.74 ± 0.38
-    patient      32       3506       2.08 ± 0.27
-    uniform      64      10765       1.60 ± 0.17
-    shared       64      10770       1.61 ± 0.17
-    patient      64      11090       1.32 ± 0.08
-
-    Matched differences, mean ± std over the 3 seeds (same seed and hidden
-    size). IBS below zero favors patient. C-index and IBLL above zero favor
-    patient.
-
-    comparison         hidden  IBS               C-index        IBLL
-    patient - shared   32      -0.0033 ± 0.0003  0.012 ± 0.000  0.0088 ± 0.0009
-    patient - shared   64      -0.0022 ± 0.0002  0.012 ± 0.003  0.0061 ± 0.0002
-    patient - uniform  32      -0.0029 ± 0.0006  0.013 ± 0.003  0.0082 ± 0.0017
-    patient - uniform  64      -0.0021 ± 0.0002  0.013 ± 0.004  0.0061 ± 0.0003
-
-    Matched pairs where patient had lower IBS (6 pairs per comparison: 2 hidden
-    sizes x 3 seeds):
-
-    cutoff  patient vs shared  patient vs uniform
-    1e-8    6 of 6             6 of 6
-    0.2     6 of 6             6 of 6
-    0.4     6 of 6             6 of 6
-
-    Findings:
-    * The hypothesis held in this experiment. Patient-specific weights gave a
-      lower IBS than shared weights in all 6 matched pairs. The mean IBS gain
-      was 0.0033 at hidden size 32 and 0.0022 at hidden size 64. Patient also
-      had the higher C-index and IBLL in all 6 pairs against both baselines.
-    * Shared weights were not better than uniform weights. Shared had the lower
-      IBS in 0 of 6 pairs, and the mean IBS differed by 0.0003 or less
-      (0.1918 vs 0.1915 at size 32, 0.1911 vs 0.1910 at size 64). Learning one
-      global weight vector gave no gain over fixed 1/K weights.
-    * Patient-specific weights cost 160 more parameters than shared weights at
-      hidden size 32 (3506 vs 3346) and 320 more at size 64 (11090 vs 10770).
-      That is 4.8% and 3.0% more parameters. The patient model with hidden size
-      32 (IBS 0.1885) beat the shared and uniform models with hidden size 64
-      (IBS 0.1911 and 0.1910), which have about 3 times as many parameters.
-    * The results hold at cutoffs 0.2 and 0.4. Patient had the lower IBS in
-      6 of 6 pairs for both comparisons at both cutoffs. The mean IBS gain
-      against shared was 0.0036 (size 32) and 0.0025 (size 64) at both
-      cutoffs. Against uniform it was 0.0032 and 0.0024 at both cutoffs.
-
-    Limitations:
-    * Only 3 seeds, so the std values are rough. No significance test was run.
-    * One data split (split 1). Other splits could differ.
-    * CPU, float32, one thread, deterministic mode, one set of training
-      settings, and 5 mixture components.
-    * The gains are small: about 0.002 to 0.003 in IBS on a base near 0.19.
-      They are larger than the seed std of the IBS values (at most 0.0010),
-      but they are small in absolute terms.
-    * The size of the gain depends on the shared starting point. A rerun in
-      which all modes started from a different shared starting point moved
-      the mean gains by up to 0.0014 (0.0027 at size 32 and 0.0036 at size 64
-      against shared). Patient still won all 6 pairs.
-    * Only two hidden sizes were tried. The test set was used once per run,
-      after the best validation epoch was restored.
-
-    Command used to produce these results:
-
-        python examples/survival_mdn_support_ablation.py \
-            --data-dir ~/data/support --output-dir output/weight-ablation
+    The SUPPORT guide (``survival_mdn_support_README.md``) links the reported
+    findings to the archived per-seed results, summaries and completion manifest.
 
 Usage:
-    python examples/survival_mdn_support_ablation.py --synthetic \
+    python examples/support_time_to_event_survival_mdn.py --synthetic \
         --epochs 2 --output-dir output/weight-ablation-smoke
 """
 
@@ -138,7 +61,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from filelock import FileLock, Timeout
 
 # Reuse the SUPPORT loader and metrics from the baseline script.
 from survival_mdn_support import (
@@ -174,9 +96,6 @@ DIFFERENCES = (("patient", "shared"), ("patient", "uniform"))
 # Output files. The marker is written last and holds the SHA-256 of each table.
 CSV_FILES = ("runs.csv", "summary.csv", "matched_differences.csv")
 MARKER_FILE = "run_complete.json"
-# Locked by the OS for the whole run so only one run writes to a directory.
-# The OS releases it when the process exits, so a leftover file never blocks.
-LOCK_FILE = "run.lock"
 
 
 def set_seed(seed: int) -> None:
@@ -474,9 +393,7 @@ def write_marker(
 def load_complete_run(output_dir: Path) -> dict | None:
     """Load the tables of one completed run.
 
-    Each file is read once. The tables are parsed from the same bytes whose
-    hash was checked, so a run that rewrites the directory meanwhile cannot
-    mix its files into the result.
+    The tables are parsed from the same bytes used to verify their hashes.
 
     Args:
         output_dir: Directory written by :func:`main`.
@@ -501,28 +418,14 @@ def load_complete_run(output_dir: Path) -> dict | None:
     return {**tables, "arguments": marker.get("arguments", {})}
 
 
-def is_complete_run(output_dir: Path) -> bool:
-    """Check that the tables in a directory come from one completed run.
-
-    Args:
-        output_dir: Directory written by :func:`main`.
-
-    Returns:
-        True if ``run_complete.json`` exists and every table matches the
-        hash stored in it.
-    """
-    return load_complete_run(output_dir) is not None
-
-
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    """Parse and validate command line arguments, then reserve the output dir.
+    """Parse and validate command line arguments.
 
     Args:
         argv: Argument list; defaults to ``sys.argv[1:]``.
 
     Returns:
-        Parsed arguments. ``args.lock`` is a held lock on ``--output-dir``;
-        the caller releases it when the run ends.
+        Parsed arguments for one sweep.
     """
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     source = parser.add_mutually_exclusive_group(required=True)
@@ -535,7 +438,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--epochs", type=int, default=100)
     parser.add_argument("--patience", type=int, default=10)
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
-    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--output-dir", type=Path, required=True, help="New directory for this sweep"
+    )
     parser.add_argument(
         "--weight-modes", nargs="+", choices=WEIGHT_MODES, default=WEIGHT_MODES
     )
@@ -545,14 +450,6 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         nargs="+",
         default=HIDDEN_SIZES,
         help="Width of each of the three hidden layers",
-    )
-    parser.add_argument(
-        "--overwrite",
-        action="store_true",
-        help=(
-            "Delete old results in --output-dir before running. A directory "
-            "in use by another run is still refused."
-        ),
     )
     args = parser.parse_args(argv)
     if args.epochs < 1 or args.patience < 1:
@@ -569,40 +466,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     ):
         if len(set(values)) != len(values):
             parser.error(f"{option} has duplicate values: {' '.join(map(str, values))}")
-    # Check the data before touching the output dir, so --overwrite never
-    # deletes results for a run that cannot start.
-    if not args.synthetic:
-        missing = [
-            name
-            for name in ("train_1.npz", "valid_1.npz", "test_1.npz")
-            if not (args.data_dir / name).is_file()
-        ]
-        if missing:
-            parser.error(f"--data-dir {args.data_dir} is missing {', '.join(missing)}")
-    # Take the lock before looking at the results in the directory.
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    args.lock = FileLock(args.output_dir / LOCK_FILE)
-    try:
-        args.lock.acquire(timeout=0)
-    except Timeout:
-        parser.error(
-            f"{args.output_dir} is in use by another run (it holds {LOCK_FILE}). "
-            "Wait for that run to finish, or use a new --output-dir."
-        )
-    existing = [
-        name for name in (*CSV_FILES, MARKER_FILE) if (args.output_dir / name).exists()
-    ]
-    if existing and not args.overwrite:
-        args.lock.release()
-        parser.error(
-            f"{args.output_dir} already has {', '.join(existing)}. "
-            "Use a new --output-dir, or pass --overwrite to delete them first."
-        )
     return args
 
 
 def main(argv: Sequence[str] | None = None) -> pd.DataFrame:
-    """Run the weight-mode ablation and write results to ``--output-dir``.
+    """Run the weight-mode ablation in a new ``--output-dir``.
 
     Args:
         argv: Argument list; defaults to ``sys.argv[1:]``.
@@ -611,27 +479,6 @@ def main(argv: Sequence[str] | None = None) -> pd.DataFrame:
         Per-run results table, also saved as ``runs.csv``.
     """
     args = parse_args(argv)
-    lock = args.lock
-    del args.lock  # Keep it out of the arguments saved in the marker.
-    try:
-        return _run(args)
-    finally:
-        lock.release()
-
-
-def _run(args: argparse.Namespace) -> pd.DataFrame:
-    """Run every configuration and write the tables and the marker.
-
-    Args:
-        args: Arguments from :func:`parse_args`, with the output dir locked.
-
-    Returns:
-        Per-run results table.
-    """
-    # Same settings as the baseline script, so results are repeatable.
-    torch.set_num_threads(1)
-    torch.use_deterministic_algorithms(True)
-    logging.getLogger("pyhealth.trainer").setLevel(logging.WARNING)
     if args.synthetic:
         datasets = make_synthetic_datasets(seed=SYNTHETIC_SEED)
         data = {
@@ -644,6 +491,17 @@ def _run(args: argparse.Namespace) -> pd.DataFrame:
         loaded = load_support_split(args.data_dir, split=1)
         datasets = loaded["datasets"]
         data = {"source": "released SUPPORT", **loaded["metadata"]}
+    try:
+        args.output_dir.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        raise SystemExit(
+            f"{args.output_dir} already exists. Use a new --output-dir."
+        ) from None
+
+    # Same settings as the baseline script, so training is repeatable.
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    logging.getLogger("pyhealth.trainer").setLevel(logging.WARNING)
     training = training_config(args.epochs, args.patience)
     training["optimizer_class"] = training["optimizer_class"].__name__
     configuration = {
@@ -666,11 +524,6 @@ def _run(args: argparse.Namespace) -> pd.DataFrame:
         },
         "environment": _environment(),
     }
-    if args.overwrite:
-        # Only now that the data loaded. Marker first, so a stopped rerun
-        # never looks complete.
-        for name in (MARKER_FILE, *CSV_FILES):
-            (args.output_dir / name).unlink(missing_ok=True)
     configs = [
         (mode, size, seed)
         for size in args.hidden_sizes
@@ -694,7 +547,6 @@ def _run(args: argparse.Namespace) -> pd.DataFrame:
     print("\nMean ± std across seeds (test set, cutoff 1e-8):")
     print(format_table(summary, [*METRICS, "n_params", "best_epoch"]))
     differences = matched_differences(results)
-    # Always write it, so a rerun never leaves an older file behind.
     differences.to_csv(args.output_dir / "matched_differences.csv")
     write_marker(args.output_dir, vars(args), configuration)
     if len(differences):
